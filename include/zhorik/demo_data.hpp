@@ -1,6 +1,3 @@
-# CSV fixture format:
-# id,kind,name,alive,x,y,z,min_x,min_y,min_z,max_x,max_y,max_z
-# kind must be bot or player; only living bots are drawn.
 #pragma once
 
 #include <cmath>
