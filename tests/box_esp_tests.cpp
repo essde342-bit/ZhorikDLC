@@ -7,7 +7,7 @@
     do {                                                                        \
         if (!(condition)) {                                                     \
             std::cerr << "CHECK failed: " #condition << " at " << __FILE__     \
-                      << ':' << __LINE__ << '\\n';                              \
+                      << ':' << __LINE__ << '\n';                              \
             return false;                                                       \
         }                                                                       \
     } while (false)
@@ -144,6 +144,6 @@ int main() {
     if (!passed)
         return 1;
 
-    std::cout << "All bot box ESP tests passed.\\n";
+    std::cout << "All bot box ESP tests passed.\n";
     return 0;
 }
