@@ -6,9 +6,11 @@
 #include <cmath>
 #include <cstdint>
 #include <istream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "zhorik/entities.hpp"
@@ -33,7 +35,7 @@ inline std::uint32_t ParseId(const std::string& value, std::size_t lineNumber) {
     try {
         std::size_t consumed = 0;
         const unsigned long parsed = std::stoul(value, &consumed);
-        if (consumed != value.size() || parsed > UINT32_MAX)
+        if (consumed != value.size() || parsed > std::numeric_limits<std::uint32_t>::max())
             throw std::invalid_argument("out of range");
         return static_cast<std::uint32_t>(parsed);
     } catch (const std::exception&) {
