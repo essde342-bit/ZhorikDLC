@@ -1,8 +1,16 @@
 #include "zhorik/box_esp.hpp"
 
-#include <cassert>
 #include <cmath>
 #include <iostream>
+
+#define CHECK(condition)                                                        \
+    do {                                                                        \
+        if (!(condition)) {                                                     \
+            std::cerr << "CHECK failed: " #condition << " at " << __FILE__     \
+                      << ':' << __LINE__ << '\\n';                              \
+            return false;                                                       \
+        }                                                                       \
+    } while (false)
 
 namespace {
 
@@ -18,17 +26,18 @@ zhorik::esp::Matrix4x4 IdentityProjection() {
     return matrix;
 }
 
-void TestWorldToScreenCenter() {
+bool TestWorldToScreenCenter() {
     const auto matrix = IdentityProjection();
     ImVec2 screen{};
 
-    assert(zhorik::esp::WorldToScreen(
+    CHECK(zhorik::esp::WorldToScreen(
         {0.0f, 0.0f, 0.0f}, matrix, {800.0f, 600.0f}, screen));
-    assert(Near(screen.x, 400.0f));
-    assert(Near(screen.y, 300.0f));
+    CHECK(Near(screen.x, 400.0f));
+    CHECK(Near(screen.y, 300.0f));
+    return true;
 }
 
-void TestProjectBounds() {
+bool TestProjectBounds() {
     const auto matrix = IdentityProjection();
     const zhorik::esp::Bounds3 bounds{
         {-0.5f, -0.5f, -0.5f},
@@ -36,15 +45,16 @@ void TestProjectBounds() {
     };
     zhorik::esp::ScreenRect rect{};
 
-    assert(zhorik::esp::ProjectBounds(
+    CHECK(zhorik::esp::ProjectBounds(
         {0.0f, 0.0f, 0.0f}, bounds, matrix, {800.0f, 600.0f}, rect));
-    assert(Near(rect.min.x, 200.0f));
-    assert(Near(rect.min.y, 150.0f));
-    assert(Near(rect.max.x, 600.0f));
-    assert(Near(rect.max.y, 450.0f));
+    CHECK(Near(rect.min.x, 200.0f));
+    CHECK(Near(rect.min.y, 150.0f));
+    CHECK(Near(rect.max.x, 600.0f));
+    CHECK(Near(rect.max.y, 450.0f));
+    return true;
 }
 
-void TestViewportClipping() {
+bool TestViewportClipping() {
     const auto matrix = IdentityProjection();
     const zhorik::esp::Bounds3 bounds{
         {-0.5f, -0.5f, -0.5f},
@@ -52,16 +62,17 @@ void TestViewportClipping() {
     };
     zhorik::esp::ScreenRect rect{};
 
-    assert(zhorik::esp::ProjectBounds(
+    CHECK(zhorik::esp::ProjectBounds(
         {1.25f, 0.0f, 0.0f}, bounds, matrix, {800.0f, 600.0f}, rect));
-    assert(Near(rect.min.x, 700.0f));
-    assert(Near(rect.max.x, 800.0f));
+    CHECK(Near(rect.min.x, 700.0f));
+    CHECK(Near(rect.max.x, 800.0f));
 
-    assert(!zhorik::esp::ProjectBounds(
+    CHECK(!zhorik::esp::ProjectBounds(
         {3.0f, 0.0f, 0.0f}, bounds, matrix, {800.0f, 600.0f}, rect));
+    return true;
 }
 
-void TestNearPlaneClipping() {
+bool TestNearPlaneClipping() {
     auto matrix = IdentityProjection();
     matrix.m[3][3] = 0.0f;
     matrix.m[3][2] = 1.0f;
@@ -72,15 +83,16 @@ void TestNearPlaneClipping() {
     };
     zhorik::esp::ScreenRect rect{};
 
-    assert(zhorik::esp::ProjectBounds(
+    CHECK(zhorik::esp::ProjectBounds(
         {0.0f, 0.0f, 0.0f}, bounds, matrix, {800.0f, 600.0f}, rect));
-    assert(Near(rect.min.x, 0.0f));
-    assert(Near(rect.min.y, 0.0f));
-    assert(Near(rect.max.x, 800.0f));
-    assert(Near(rect.max.y, 600.0f));
+    CHECK(Near(rect.min.x, 0.0f));
+    CHECK(Near(rect.min.y, 0.0f));
+    CHECK(Near(rect.max.x, 800.0f));
+    CHECK(Near(rect.max.y, 600.0f));
+    return true;
 }
 
-void TestBotOnlyDrawingGate() {
+bool TestBotOnlyDrawingGate() {
     const auto matrix = IdentityProjection();
     const zhorik::esp::Bounds3 bounds{
         {-0.5f, -0.5f, -0.5f},
@@ -88,21 +100,22 @@ void TestBotOnlyDrawingGate() {
     };
     ImDrawList drawList{};
 
-    assert(!zhorik::esp::DrawBotBox(
+    CHECK(!zhorik::esp::DrawBotBox(
         &drawList, false, {}, bounds, matrix, {800.0f, 600.0f}));
-    assert(drawList.rectCount == 0);
+    CHECK(drawList.rectCount == 0);
 
-    assert(zhorik::esp::DrawBotBox(
+    CHECK(zhorik::esp::DrawBotBox(
         &drawList, true, {}, bounds, matrix, {800.0f, 600.0f}));
-    assert(drawList.rectCount == 1);
+    CHECK(drawList.rectCount == 1);
 
-    assert(!zhorik::esp::DrawBotBox(
+    CHECK(!zhorik::esp::DrawBotBox(
         &drawList, true, {}, bounds, matrix, {800.0f, 600.0f},
         IM_COL32(80, 220, 120, 255), -1.0f));
-    assert(drawList.rectCount == 1);
+    CHECK(drawList.rectCount == 1);
+    return true;
 }
 
-void TestInvalidInput() {
+bool TestInvalidInput() {
     const auto matrix = IdentityProjection();
     zhorik::esp::ScreenRect rect{};
     const zhorik::esp::Bounds3 invalidBounds{
@@ -110,22 +123,27 @@ void TestInvalidInput() {
         {-1.0f, 1.0f, 1.0f}
     };
 
-    assert(!zhorik::esp::ProjectBounds(
+    CHECK(!zhorik::esp::ProjectBounds(
         {}, invalidBounds, matrix, {800.0f, 600.0f}, rect));
-    assert(!zhorik::esp::WorldToScreen(
+    CHECK(!zhorik::esp::WorldToScreen(
         {}, matrix, {0.0f, 600.0f}, rect.min));
+    return true;
 }
 
 } // namespace
 
 int main() {
-    TestWorldToScreenCenter();
-    TestProjectBounds();
-    TestViewportClipping();
-    TestNearPlaneClipping();
-    TestBotOnlyDrawingGate();
-    TestInvalidInput();
+    const bool passed =
+        TestWorldToScreenCenter() &&
+        TestProjectBounds() &&
+        TestViewportClipping() &&
+        TestNearPlaneClipping() &&
+        TestBotOnlyDrawingGate() &&
+        TestInvalidInput();
 
-    std::cout << "All bot box ESP tests passed.\n";
+    if (!passed)
+        return 1;
+
+    std::cout << "All bot box ESP tests passed.\\n";
     return 0;
 }
